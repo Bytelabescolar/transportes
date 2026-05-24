@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JOGO DAS FORMAS GEOMÉTRICAS</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #000;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #message {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+            z-index: 10;
+        }
+
+        .level-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 60vh;
+        }
+
+        #rocket-container, #truck-container, #robot-container, #bus-container, #train-container {
+            position: absolute;
+            transition: transform 3s ease-in, opacity 1s;
+            z-index: 5;
+            pointer-events: none; /* Bloqueia o container, mas não os filhos */
+        }
+
+        #rocket { width: 300px; height: 500px; }
+        #truck { width: 600px; height: 300px; }
+        #robot { width: 280px; height: 400px; }
+        #bus { width: 400px; height: 400px; }
+        #train { width: 500px; height: 350px; }
+
+        .shape {
+            stroke: #000;
+            stroke-width: 2;
+            rx: 2; /* Bordas menos arredondadas */
+            ry: 2;
+            cursor: pointer;
+            transition: opacity 0.3s;
+            pointer-events: auto !important; /* Força a detecção de eventos */
+        }
+
+        .no-round {
+            rx: 0 !important;
+            ry: 0 !important;
+        }
+
+        .shape:hover {
+            opacity: 0.8;
+        }
+
+        .hidden {
+            display: none;
+            opacity: 0;
+        }
+
+        /* Animações */
+        .launch {
+            transform: translateY(-120vh) !important;
+        }
+
+        .drive-off {
+            transform: translateX(-120vw) !important;
+        }
+
+        .slide-right {
+            transform: translateX(120vw) !important;
+        }
+
+        .zoom-in {
+            animation: zoomAndFade 3s ease-in forwards;
+        }
+
+        @keyframes zoomAndFade {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(10); opacity: 0; }
+        }
+
+        .fade-in {
+            animation: fadeIn 1s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Tela de Fim de Jogo */
+        #game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 1s, visibility 1s;
+        }
+
+        #game-over.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        #restart-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #fff;
+            background-color: #4CAF50;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: transform 0.2s, background-color 0.3s;
+        }
+
+        #restart-btn:hover {
+            background-color: #45a049;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="message">CLIQUE EM TODOS OS TRIÂNGULOS</div>
+
+    <div class="level-container">
+        <!-- FASE 1: FOGUETE -->
+        <div id="rocket-container">
+            <svg id="rocket" viewBox="0 0 200 400">
+                <!-- Fogo/Motor (Quadrado Amarelo) -->
+                <rect id="r-engine" class="shape" x="85" y="340" width="30" height="30" fill="#FFD700" data-type="QUADRADO" />
+                <!-- Asa Esquerda (Triângulo Cinza) -->
+                <polygon id="r-fin-left" class="shape" points="40,340 70,340 70,240" fill="#A9A9A9" data-type="TRIÂNGULO" />
+                <!-- Asa Direita (Triângulo Cinza) -->
+                <polygon id="r-fin-right" class="shape" points="160,340 130,340 130,240" fill="#A9A9A9" data-type="TRIÂNGULO" />
+                <!-- Corpo (Retângulo Vermelho) -->
+                <rect id="r-body" class="shape" x="70" y="100" width="60" height="240" fill="#FF0000" data-type="RETÂNGULO" />
+                <!-- Janela (Círculo Ciano) -->
+                <circle id="r-window" class="shape" cx="100" cy="180" r="15" fill="#00FFFF" data-type="CÍRCULO" />
+                <!-- Topo (Triângulo Azul) -->
+                <polygon id="r-top" class="shape" points="50,100 150,100 100,20" fill="#3F51B5" data-type="TRIÂNGULO" />
+            </svg>
+        </div>
+
+        <!-- FASE 2: CAMINHÃO -->
+        <div id="truck-container" class="hidden">
+            <svg id="truck" viewBox="0 0 400 200">
+                <!-- Motor (Retângulo Vermelho) -->
+                <rect id="t-engine" class="shape" x="10" y="90" width="100" height="70" fill="#FF0000" data-type="RETÂNGULO" />
+                <!-- Cabine Motorista (QUADRADO Ciano) -->
+                <rect id="t-cab" class="shape" x="40" y="20" width="70" height="70" fill="#00FFFF" data-type="QUADRADO" />
+                
+                <!-- Base Caminhão (Retângulos Amarelo e Laranja) -->
+                <rect id="t-bed-top" class="shape" x="110" y="100" width="250" height="20" fill="#FFC107" data-type="RETÂNGULO" />
+                <rect id="t-bed-bottom" class="shape" x="110" y="120" width="250" height="20" fill="#FF9800" data-type="RETÂNGULO" />
+                
+                <!-- Rodas (Círculos Cinza) -->
+                <circle id="t-wheel-1" class="shape" cx="60" cy="165" r="25" fill="#424242" data-type="CÍRCULO" />
+                <circle id="t-wheel-2" class="shape" cx="280" cy="165" r="25" fill="#424242" data-type="CÍRCULO" />
+                
+                <!-- Carga: Triângulo Verde (Invertido) -->
+                <polygon id="t-cargo-tri-1" class="shape" points="130,40 190,40 160,100" fill="#4CAF50" data-type="TRIÂNGULO" />
+                <!-- Carga: Triângulo Roxo -->
+                <polygon id="t-cargo-tri-2" class="shape" points="170,100 230,100 200,40" fill="#9C27B0" data-type="TRIÂNGULO" />
+                <!-- Carga: Círculo Vermelho -->
+                <circle id="t-cargo-circle" class="shape" cx="260" cy="80" r="20" fill="#F44336" data-type="CÍRCULO" />
+                <!-- Carga: Quadrado Azul -->
+                <rect id="t-cargo-square" class="shape" x="300" y="50" width="50" height="50" fill="#3F51B5" data-type="QUADRADO" />
+                
+                <!-- Detalhe traseiro (Quadrado Amarelo) -->
+                <rect id="t-tail" class="shape" x="360" y="125" width="15" height="15" fill="#FFEB3B" data-type="QUADRADO" />
+            </svg>
+        </div>
+
+        <!-- FASE 3: ROBÔ -->
+        <div id="robot-container" class="hidden">
+            <svg id="robot" viewBox="0 0 300 500">
+                <!-- Antena (Triângulo Laranja) -->
+                <polygon id="rob-antenna" class="shape no-round" points="135,50 165,50 150,10" fill="#FF6D00" data-type="TRIÂNGULO" />
+                
+                <!-- Cabeça (Quadrado Verde) -->
+                <rect id="rob-head" class="shape" x="75" y="50" width="150" height="130" fill="#64FF1E" data-type="QUADRADO" />
+                
+                <!-- Olhos (Círculos Azuis) -->
+                <circle id="rob-eye-l" class="shape" cx="115" cy="100" r="25" fill="#1E46FF" data-type="CÍRCULO" />
+                <circle id="rob-eye-r" class="shape" cx="185" cy="100" r="25" fill="#1E46FF" data-type="CÍRCULO" />
+                
+                <!-- Orelhas (Círculos Laranja) -->
+                <circle id="rob-ear-l" class="shape" cx="65" cy="115" r="15" fill="#FF6D00" data-type="CÍRCULO" />
+                <circle id="rob-ear-r" class="shape" cx="235" cy="115" r="15" fill="#FF6D00" data-type="CÍRCULO" />
+                
+                <!-- Pescoço (Pequenos Retângulos) -->
+                <rect id="rob-neck-1" class="shape" x="125" y="180" width="10" height="15" fill="#333" data-type="RETÂNGULO" />
+                <rect id="rob-neck-2" class="shape" x="165" y="180" width="10" height="15" fill="#333" data-type="RETÂNGULO" />
+                
+                <!-- Tronco (Retângulo Laranja) -->
+                <rect id="rob-torso" class="shape" x="75" y="195" width="150" height="170" fill="#FF6D00" data-type="RETÂNGULO" />
+                
+                <!-- Braços (Retângulos Verdes) -->
+                <rect id="rob-arm-l" class="shape" x="40" y="210" width="30" height="130" fill="#64FF1E" data-type="RETÂNGULO" />
+                <rect id="rob-arm-r" class="shape" x="230" y="210" width="30" height="130" fill="#64FF1E" data-type="RETÂNGULO" />
+                
+                <!-- Mãos (Quadrados Azuis) -->
+                <rect id="rob-hand-l" class="shape" x="35" y="340" width="40" height="40" fill="#1E46FF" data-type="QUADRADO" />
+                <rect id="rob-hand-r" class="shape" x="225" y="340" width="40" height="40" fill="#1E46FF" data-type="QUADRADO" />
+                
+                <!-- Pernas (Retângulos Verdes) -->
+                <rect id="rob-leg-l" class="shape" x="100" y="365" width="35" height="100" fill="#64FF1E" data-type="RETÂNGULO" />
+                <rect id="rob-leg-r" class="shape" x="165" y="365" width="35" height="100" fill="#64FF1E" data-type="RETÂNGULO" />
+                
+                <!-- Pés (Quadrados Azuis) -->
+                <rect id="rob-foot-l" class="shape" x="97" y="465" width="40" height="40" fill="#1E46FF" data-type="QUADRADO" />
+                <rect id="rob-foot-r" class="shape" x="162" y="465" width="40" height="40" fill="#1E46FF" data-type="QUADRADO" />
+                
+                <!-- Boca (Curva) -->
+                 <path d="M 130 145 Q 150 165 170 145" stroke="black" stroke-width="3" fill="none" />
+             </svg>
+         </div>
+
+         <!-- FASE 4: ÔNIBUS -->
+         <div id="bus-container" class="hidden">
+            <svg id="bus" viewBox="0 0 400 400">
+                <!-- Pneus (Círculos Cinza Escuro) - EM SEGUNDO PLANO -->
+                <circle id="b-tire-l" class="shape" cx="120" cy="350" r="30" fill="#424242" data-type="CÍRCULO" />
+                <circle id="b-tire-r" class="shape" cx="280" cy="350" r="30" fill="#424242" data-type="CÍRCULO" />
+
+                <!-- Retrovisor Esquerdo (Retângulo Cinza Escuro) -->
+                <rect id="b-mirror-l" class="shape" x="30" y="80" width="10" height="100" fill="#333" data-type="RETÂNGULO" />
+                <rect id="b-mirror-arm-l" class="shape" x="40" y="100" width="20" height="5" fill="#333" data-type="RETÂNGULO" />
+                
+                <!-- Retrovisor Direito (Retângulo Cinza Escuro) -->
+                <rect id="b-mirror-r" class="shape" x="360" y="80" width="10" height="100" fill="#333" data-type="RETÂNGULO" />
+                <rect id="b-mirror-arm-r" class="shape" x="340" y="100" width="20" height="5" fill="#333" data-type="RETÂNGULO" />
+
+                <!-- Corpo Superior (Retângulo Vermelho) -->
+                <rect id="b-top" class="shape" x="60" y="50" width="280" height="80" fill="#FF0000" data-type="RETÂNGULO" />
+                
+                <!-- Placa de Destino (Retângulo Amarelo) -->
+                <rect id="b-sign" class="shape" x="120" y="70" width="160" height="40" fill="#FFEB3B" data-type="RETÂNGULO" />
+
+                <!-- Para-brisa Esquerdo (QUADRADO Ciano) -->
+                <rect id="b-wind-l" class="shape" x="60" y="130" width="138" height="120" fill="#80DEEA" data-type="QUADRADO" />
+                <!-- Para-brisa Direito (QUADRADO Ciano) -->
+                <rect id="b-wind-r" class="shape" x="202" y="130" width="138" height="120" fill="#80DEEA" data-type="QUADRADO" />
+
+                <!-- Corpo Inferior (Retângulo Azul) -->
+                <rect id="b-bottom" class="shape" x="60" y="250" width="280" height="100" fill="#3F51B5" data-type="RETÂNGULO" />
+
+                <!-- Farol Esquerdo (Círculo Amarelo) -->
+                <circle id="b-light-l" class="shape" cx="110" cy="300" r="25" fill="#FFEB3B" data-type="CÍRCULO" />
+                <!-- Farol Direito (Círculo Amarelo) -->
+                <circle id="b-light-r" class="shape" cx="290" cy="300" r="25" fill="#FFEB3B" data-type="CÍRCULO" />
+            </svg>
+         </div>
+
+         <!-- FASE 5: TREM -->
+         <div id="train-container" class="hidden">
+            <svg id="train" viewBox="0 0 500 350">
+                <!-- Rodas (Círculos Cinza Escuro) -->
+                <circle id="tr-wheel-1" class="shape" cx="100" cy="280" r="35" fill="#2c3e50" data-type="CÍRCULO" />
+                <circle id="tr-wheel-2" class="shape" cx="215" cy="270" r="50" fill="#2c3e50" data-type="CÍRCULO" />
+                <circle id="tr-wheel-3" class="shape" cx="330" cy="280" r="35" fill="#2c3e50" data-type="CÍRCULO" />
+                <circle id="tr-wheel-4" class="shape" cx="420" cy="280" r="35" fill="#2c3e50" data-type="CÍRCULO" />
+
+                <!-- Chaminé (Retângulo Cinza) -->
+                <rect id="tr-chimney-stem" class="shape" x="85" y="80" width="30" height="70" fill="#95a5a6" data-type="RETÂNGULO" />
+                <!-- Fumaça (Triângulo Azul) -->
+                <polygon id="tr-smoke" class="shape" points="80,70 120,70 100,20" fill="#3F51B5" data-type="TRIÂNGULO" />
+
+                <!-- Motor (QUADRADO Vermelho) -->
+                <rect id="tr-engine" class="shape" x="60" y="150" width="110" height="110" fill="#ff0000" data-type="QUADRADO" />
+                
+                <!-- Limpa-trilhos (Triângulo Amarelo) -->
+                <polygon id="tr-cowcatcher" class="shape" points="60,210 60,260 20,260" fill="#f1c40f" data-type="TRIÂNGULO" />
+
+                <!-- Cabine (Retângulo Verde) -->
+                <rect id="tr-cab" class="shape" x="180" y="110" width="100" height="150" fill="#2ecc71" data-type="RETÂNGULO" />
+                <!-- Teto da Cabine (Laranja - Classificado como RETÂNGULO) -->
+                <rect id="tr-cab-roof" class="shape" x="170" y="95" width="120" height="15" fill="#e67e22" data-type="RETÂNGULO" />
+                <!-- Janela da Cabine (Quadrado Amarelo Claro) -->
+                <rect id="tr-cab-window" class="shape" x="205" y="130" width="50" height="50" fill="#f9e79f" data-type="QUADRADO" />
+
+                <!-- Vagão de Carga (Retângulo Verde) -->
+                <rect id="tr-wagon" class="shape" x="290" y="195" width="160" height="65" fill="#2ecc71" data-type="RETÂNGULO" />
+                
+                <!-- Cargas (Quadrados Laranja com detalhe Amarelo - Agora com 6 quadrados no total) -->
+                <rect id="tr-load-1" class="shape" x="300" y="125" width="70" height="70" fill="#e67e22" data-type="QUADRADO" />
+                <rect id="tr-load-window-1" class="shape" x="320" y="145" width="30" height="30" fill="#f9e79f" data-type="QUADRADO" />
+                
+                <rect id="tr-load-2" class="shape" x="375" y="125" width="70" height="70" fill="#e67e22" data-type="QUADRADO" />
+                <rect id="tr-load-window-2" class="shape" x="395" y="145" width="30" height="30" fill="#f9e79f" data-type="QUADRADO" />
+            </svg>
+         </div>
+     </div>
+
+     <div id="game-over">
+        <h1 style="font-size: 3rem; text-align: center;">FIM DE JOGO! PARABÉNS!</h1>
+        <button id="restart-btn" onclick="restartGame()">JOGAR NOVAMENTE</button>
+     </div>
+
+    <script>
+        // Inicialização do Áudio (com tratamento de erro)
+        let audioCtx;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+            console.error("Falha ao inicializar AudioContext:", e);
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            try {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                if (type === 'win') {
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.2);
+                } else {
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.3);
+                }
+            } catch (e) { console.error("Erro ao tocar som:", e); }
+        }
+
+        function playTransitionSound(levelName) {
+            if (!audioCtx) return;
+            try {
+                const duration = 3;
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (levelName === 'FOGUETE') {
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(100, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, now + duration);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(200, now);
+                    filter.frequency.exponentialRampToValueAtTime(2000, now + duration);
+                    gainNode.gain.setValueAtTime(0.01, now);
+                    gainNode.gain.linearRampToValueAtTime(0.2, now + 0.5);
+                    gainNode.gain.linearRampToValueAtTime(0, now + duration);
+                } else if (levelName === 'CAMINHÃO') {
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(60, now);
+                    oscillator.frequency.linearRampToValueAtTime(80, now + duration);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(400, now);
+                    gainNode.gain.setValueAtTime(0, now);
+                    gainNode.gain.linearRampToValueAtTime(0.15, now + 0.2);
+                    gainNode.gain.linearRampToValueAtTime(0, now + duration);
+                } else if (levelName === 'ROBÔ') {
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(800, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(50, now + duration);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration);
+                } else if (levelName === 'ÔNIBUS') {
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.type = 'square';
+                    osc2.frequency.setValueAtTime(440, now);
+                    gain2.gain.setValueAtTime(0, now);
+                    gain2.gain.linearRampToValueAtTime(0.1, now + 0.1);
+                    gain2.gain.linearRampToValueAtTime(0, now + 0.3);
+                    gain2.gain.linearRampToValueAtTime(0.1, now + 0.4);
+                    gain2.gain.linearRampToValueAtTime(0, now + 0.6);
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.start(now);
+                    osc2.stop(now + 0.6);
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(40, now + 0.6);
+                    oscillator.frequency.linearRampToValueAtTime(100, now + duration);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(200, now + 0.6);
+                    filter.frequency.linearRampToValueAtTime(1000, now + duration);
+                    gainNode.gain.setValueAtTime(0, now + 0.6);
+                    gainNode.gain.linearRampToValueAtTime(0.2, now + 1);
+                    gainNode.gain.linearRampToValueAtTime(0, now + duration);
+                } else {
+                    // Som de trem
+                    const oscApito = audioCtx.createOscillator();
+                    const gainApito = audioCtx.createGain();
+                    oscApito.type = 'triangle';
+                    oscApito.frequency.setValueAtTime(600, now);
+                    gainApito.gain.setValueAtTime(0, now);
+                    gainApito.gain.linearRampToValueAtTime(0.15, now + 0.1);
+                    gainApito.gain.linearRampToValueAtTime(0, now + 0.4);
+                    gainApito.gain.linearRampToValueAtTime(0.15, now + 0.5);
+                    gainApito.gain.linearRampToValueAtTime(0, now + 0.9);
+                    oscApito.connect(gainApito);
+                    gainApito.connect(audioCtx.destination);
+                    oscApito.start(now);
+                    oscApito.stop(now + 1);
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(30, now + 1);
+                    oscillator.frequency.linearRampToValueAtTime(60, now + duration);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(300, now + 1);
+                    gainNode.gain.setValueAtTime(0, now + 1);
+                    gainNode.gain.linearRampToValueAtTime(0.1, now + 1.5);
+                    gainNode.gain.linearRampToValueAtTime(0, now + duration);
+                }
+
+                oscillator.start(now + (levelName === 'ÔNIBUS' ? 0.6 : (levelName === 'TREM' ? 1 : 0)));
+                oscillator.stop(now + duration);
+            } catch (e) { console.error("Erro som transição:", e); }
+        }
+
+        const levels = [
+            {
+                name: 'FOGUETE',
+                container: 'rocket-container',
+                element: 'rocket',
+                animation: 'launch',
+                stages: [
+                    { type: 'TRIÂNGULO', count: 3, message: 'CLIQUE EM TODOS OS TRIÂNGULOS' },
+                    { type: 'RETÂNGULO', count: 1, message: 'CLIQUE EM TODOS OS RETÂNGULOS' },
+                    { type: 'CÍRCULO', count: 1, message: 'CLIQUE EM TODOS OS CÍRCULOS' },
+                    { type: 'QUADRADO', count: 1, message: 'CLIQUE EM TODOS OS QUADRADOS' }
+                ]
+            },
+            {
+                name: 'CAMINHÃO',
+                container: 'truck-container',
+                element: 'truck',
+                animation: 'drive-off',
+                stages: [
+                    { type: 'TRIÂNGULO', count: 2, message: 'CLIQUE EM TODOS OS TRIÂNGULOS' },
+                    { type: 'RETÂNGULO', count: 3, message: 'CLIQUE EM TODOS OS RETÂNGULOS' },
+                    { type: 'CÍRCULO', count: 3, message: 'CLIQUE EM TODOS OS CÍRCULOS' },
+                    { type: 'QUADRADO', count: 3, message: 'CLIQUE EM TODOS OS QUADRADOS' }
+                ]
+            },
+            {
+                name: 'ROBÔ',
+                container: 'robot-container',
+                element: 'robot',
+                animation: 'slide-right',
+                stages: [
+                    { type: 'TRIÂNGULO', count: 1, message: 'CLIQUE EM TODOS OS TRIÂNGULOS' },
+                    { type: 'RETÂNGULO', count: 5, message: 'CLIQUE EM TODOS OS RETÂNGULOS' },
+                    { type: 'CÍRCULO', count: 4, message: 'CLIQUE EM TODOS OS CÍRCULOS' },
+                    { type: 'QUADRADO', count: 5, message: 'CLIQUE EM TODOS OS QUADRADOS' }
+                ]
+            },
+            {
+                name: 'ÔNIBUS',
+                container: 'bus-container',
+                element: 'bus',
+                animation: 'zoom-in',
+                stages: [
+                    { type: 'TRIÂNGULO', count: 0, message: 'CLIQUE EM TODOS OS TRIÂNGULOS' },
+                    { type: 'RETÂNGULO', count: 5, message: 'CLIQUE EM TODOS OS RETÂNGULOS' },
+                    { type: 'CÍRCULO', count: 4, message: 'CLIQUE EM TODOS OS CÍRCULOS' },
+                    { type: 'QUADRADO', count: 2, message: 'CLIQUE EM TODOS OS QUADRADOS' }
+                ]
+            },
+            {
+                name: 'TREM',
+                container: 'train-container',
+                element: 'train',
+                animation: 'drive-off',
+                stages: [
+                    { type: 'TRIÂNGULO', count: 2, message: 'CLIQUE EM TODOS OS TRIÂNGULOS' },
+                    { type: 'RETÂNGULO', count: 4, message: 'CLIQUE EM TODOS OS RETÂNGULOS' },
+                    { type: 'CÍRCULO', count: 4, message: 'CLIQUE EM TODOS OS CÍRCULOS' },
+                    { type: 'QUADRADO', count: 6, message: 'CLIQUE EM TODOS OS QUADRADOS' }
+                ]
+            }
+        ];
+
+        let currentLevelIndex = 0;
+        let currentStageIndex = 0;
+        let clickedInStage = 0;
+        const clickedElements = new Set();
+
+        const messageEl = document.getElementById('message');
+        const levelContainer = document.querySelector('.level-container');
+
+        // Função unificada para processar cliques
+        function processClick(shape) {
+            // Tenta iniciar o áudio no primeiro clique (política do navegador)
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const level = levels[currentLevelIndex];
+            const stage = level.stages[currentStageIndex];
+            const type = shape.getAttribute('data-type');
+            const shapeId = shape.id;
+
+            console.log("Processando clique em:", shapeId, "Tipo:", type);
+
+            // Verifica se a forma já foi clicada
+            if (clickedElements.has(shapeId)) {
+                console.log("Forma já clicada anteriormente");
+                return;
+            }
+
+            if (type === stage.type) {
+                // ACERTO
+                console.log("ACERTO!");
+                playSound('win');
+                clickedElements.add(shapeId);
+                clickedInStage++;
+                
+                // Feedback visual de acerto
+                shape.style.opacity = "0.3";
+
+                if (clickedInStage === stage.count) {
+                    setTimeout(nextStage, 300);
+                }
+            } else {
+                // ERRO
+                console.log("ERRO! Esperava:", stage.type, "Clicou em:", type);
+                playSound('lose');
+                
+                // Feedback visual de erro (pisca vermelho)
+                const originalFill = shape.getAttribute('fill');
+                shape.setAttribute('fill', '#FF0000');
+                setTimeout(() => shape.setAttribute('fill', originalFill), 200);
+            }
+        }
+
+        // Listener Global no Documento usando Event Delegation para máxima compatibilidade
+        window.addEventListener('pointerdown', (e) => {
+            // Busca o elemento com a classe 'shape' mais próximo do ponto de clique
+            const shape = e.target.closest('.shape');
+            
+            if (shape) {
+                console.log("Clique detectado no elemento:", shape.id);
+                processClick(shape);
+            }
+        });
+
+        function nextStage() {
+            currentStageIndex++;
+            clickedInStage = 0;
+
+            const level = levels[currentLevelIndex];
+
+            // Pula estágios com contagem 0
+            while (currentStageIndex < level.stages.length && level.stages[currentStageIndex].count === 0) {
+                currentStageIndex++;
+            }
+
+            if (currentStageIndex < level.stages.length) {
+                messageEl.textContent = level.stages[currentStageIndex].message;
+            } else {
+                finishLevel();
+            }
+        }
+
+        function finishLevel() {
+            const level = levels[currentLevelIndex];
+            const container = document.getElementById(level.container);
+
+            if (level.name === 'FOGUETE') {
+                messageEl.textContent = "BOA VIAGEM!";
+            } else if (level.name === 'CAMINHÃO') {
+                messageEl.textContent = "CAMINHÃO PARTINDO!";
+            } else if (level.name === 'ROBÔ') {
+                messageEl.textContent = "ROBÔ PARTINDO!";
+            } else if (level.name === 'ÔNIBUS') {
+                messageEl.textContent = "ÔNIBUS CHEGANDO!";
+            } else {
+                messageEl.textContent = "TREM PARTINDO!";
+            }
+
+            playTransitionSound(level.name);
+            container.classList.add(level.animation);
+
+            setTimeout(() => {
+                if (currentLevelIndex < levels.length - 1) {
+                    currentLevelIndex++;
+                    startLevel();
+                } else {
+                    messageEl.textContent = "VITÓRIA!";
+                    container.style.display = 'none';
+                    document.getElementById('game-over').classList.add('visible');
+                }
+            }, 3000);
+        }
+
+        function restartGame() {
+            currentLevelIndex = 0;
+            document.getElementById('game-over').classList.remove('visible');
+            startLevel();
+        }
+
+        function startLevel() {
+            const level = levels[currentLevelIndex];
+            console.log("Iniciando nível:", level.name);
+            
+            // Lista de todas as classes de animação para limpar
+            const animationClasses = ['launch', 'drive-off', 'slide-right', 'zoom-in', 'fade-in'];
+            
+            // Esconde todos os containers e limpa estados antigos
+            const containers = ['rocket-container', 'truck-container', 'robot-container', 'bus-container', 'train-container'];
+            containers.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('hidden');
+                    el.style.display = 'none';
+                    el.style.pointerEvents = 'none';
+                    el.style.transform = ''; // Reset de transformações manuais
+                    el.style.opacity = '';   // Reset de opacidade manual
+                    // Remove todas as classes de animação
+                    el.classList.remove(...animationClasses);
+                }
+            });
+
+            const currentContainer = document.getElementById(level.container);
+            if (currentContainer) {
+                currentContainer.classList.remove('hidden');
+                currentContainer.style.display = 'block';
+                currentContainer.style.opacity = '1';
+                currentContainer.style.pointerEvents = 'auto';
+                
+                // Força um reflow para garantir que a animação fade-in reinicie
+                void currentContainer.offsetWidth;
+                currentContainer.classList.add('fade-in');
+                
+                // Resetar o estado das peças individuais
+                currentContainer.querySelectorAll('.shape').forEach(s => {
+                    s.style.opacity = "1";
+                    s.style.pointerEvents = "auto";
+                    // Reset de cores caso tenham piscado erro
+                    const originalFill = s.getAttribute('fill');
+                    s.setAttribute('fill', originalFill);
+                });
+            }
+
+            // Reinicia contadores de progresso
+            currentStageIndex = 0;
+            clickedInStage = 0;
+            clickedElements.clear();
+
+            // Encontra o primeiro estágio válido (count > 0)
+            while (currentStageIndex < level.stages.length && level.stages[currentStageIndex].count === 0) {
+                currentStageIndex++;
+            }
+
+            if (currentStageIndex < level.stages.length) {
+                messageEl.textContent = level.stages[currentStageIndex].message;
+            } else {
+                finishLevel();
+            }
+        }
+
+        window.onload = () => {
+            startLevel();
+        };
+    </script>
+</body>
+</html>
